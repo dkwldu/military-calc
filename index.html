@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>전역일 계산기</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f8;
+            --text-dark: #333;
+            --card-bg: #ffffff;
+            --gray-line: #eee;
+        }
+
+        body[data-theme="navy"] { --main-bg: #0B0B2A; --main-point: #C19A4B; --sub-bg: #332B66; --bar-bg: #1A1A40; --text-light: #fff; }
+        body[data-theme="default"] { --main-bg: #4A4D4A; --main-point: #8FB299; --sub-bg: #6B6D6B; --bar-bg: #2A2A2A; --text-light: #fff; }
+        body[data-theme="black"] { --main-bg: #111111; --main-point: #ffffff; --sub-bg: #333333; --bar-bg: #000000; --text-light: #fff; }
+        body[data-theme="blue"] { --main-bg: #003399; --main-point: #6699ff; --sub-bg: #3366cc; --bar-bg: #001f5c; --text-light: #fff; }
+        body[data-theme="red"] { --main-bg: #8c1c1c; --main-point: #e6cc53; --sub-bg: #b33939; --bar-bg: #4a0d0d; --text-light: #fff; }
+
+        body {
+            font-family: 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+            background-color: var(--bg-color); margin: 0; padding: 20px;
+            display: flex; justify-content: center; align-items: flex-start; min-height: 100vh;
+        }
+
+        .container {
+            background: var(--card-bg); padding: 2rem; border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 450px;
+        }
+
+        h2 { text-align: center; color: var(--main-bg); margin-top: 0; transition: color 0.3s;}
+        h3 { font-size: 16px; border-bottom: 2px solid var(--main-bg); padding-bottom: 5px; margin-top: 25px; transition: 0.3s;}
+
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; font-size: 14px; }
+        input[type="text"], select {
+            width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 14px;
+        }
+        
+        input.date-input {
+            cursor: pointer; background-color: #fcfcfc; text-align: center;
+            background-image: url('data:image/svg+xml;utf8,<svg fill="%23888" height="18" viewBox="0 0 24 24" width="18" xmlns="http://www.w3.org/2000/svg"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>');
+            background-repeat: no-repeat; background-position: 95% center; padding-right: 30px;
+        }
+
+        .row { display: flex; gap: 10px; }
+        .row > div { flex: 1; }
+
+        /* 테마 선택기 */
+        .theme-selector { display: flex; gap: 10px; justify-content: space-between; margin-bottom: 15px; margin-top:10px; }
+        .theme-item { cursor: pointer; flex: 1; }
+        .theme-box { height: 35px; border-radius: 8px; border: 2px solid transparent; transition: transform 0.2s; display: flex; overflow: hidden; }
+        .theme-item input { display: none; }
+        .theme-item input:checked + .theme-box { border-color: #2e7d32; transform: scale(1.1); box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .theme-box div { flex: 1; }
+
+        /* 프로필 업로드 & 정보 */
+        .profile-upload { text-align: center; margin-bottom: 20px; }
+        .profile-img { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; border: 3px solid var(--main-bg); background: #eee; transition: 0.3s;}
+        .upload-lbl { cursor: pointer; font-size: 12px; background: #eef1f4; padding: 5px 10px; border-radius: 5px; display: inline-block; margin-top: 8px; font-weight: bold; color: #333;}
+        
+        .rank-icon-wrap { display: inline-block; vertical-align: middle; margin-right: 5px; }
+        .rank-icon-wrap svg { width: 22px; height: 22px; fill: var(--main-bg); }
+        .rank-text-wrap { font-size: 15px; font-weight: bold; color: var(--main-bg); margin-right: 15px; } 
+
+        button { padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-primary { background-color: var(--main-bg); color: var(--text-light); width: 100%; }
+        .btn-secondary { background-color: #eef1f4; color: #333; width: 100%; margin-top: 10px; }
+        .btn-small { padding: 6px 12px; font-size: 12px; }
+
+        .friend-list { margin-top: 10px; border: 1px dashed #ccc; padding: 10px; border-radius: 8px; }
+        .friend-item { display: flex; gap: 5px; margin-bottom: 5px; align-items: center; }
+        .friend-item input { padding: 8px; font-size: 12px; }
+
+        #resultArea { display: none; }
+        
+        .countdown-box {
+            background-color: var(--main-bg); color: var(--text-light);
+            padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 20px;
+            cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: 0.3s;
+        }
+        .timer-label { font-size: 0.85rem; color: rgba(255,255,255,0.7); margin-bottom: 5px; }
+        .timer-big { font-size: 1.8rem; font-weight: bold; margin: 5px 0; font-family: 'Courier New', monospace; color: var(--main-point); transition: 0.3s;}
+        
+        .rank-list { list-style: none; padding: 0; margin: 0; }
+        .rank-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid var(--gray-line); }
+        .rank-name { font-weight: bold; color: var(--main-bg); font-size: 0.95rem; display: flex; align-items: center;}
+        .rank-badge { padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-right: 6px; }
+        .badge-done { background: var(--main-bg); color: var(--text-light); }
+        .badge-wait { background: #eef1f4; color: #333; }
+        .rank-item input.date-input { width: 130px; padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px; }
+
+        /* 모달 공통 */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s ease; }
+        .modal-overlay.show { display: flex; opacity: 1; }
+        .modal-content { background: var(--card-bg); width: 90%; max-width: 400px; max-height: 80vh; overflow-y: auto; border-radius: 15px; padding: 25px; position: relative; transform: translateY(20px) scale(0.95); transition: transform 0.3s ease; }
+        .modal-overlay.show .modal-content { transform: translateY(0) scale(1); }
+        .modal-content.dark { background: var(--main-bg); color: var(--text-light); }
+        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; line-height: 1; }
+
+        /* 커스텀 달력 UI (연도/월 선택 지원) */
+        #customDatePicker { z-index: 2000; }
+        .dp-content { width: 300px; padding: 20px; text-align: center; }
+        .dp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .dp-header button { background: none; border: none; font-size: 18px; cursor: pointer; color: #777; padding: 5px 15px; border-radius: 5px;}
+        .dp-header button:hover { background: #eee; }
+        
+        .dp-title { font-weight: bold; color: var(--main-bg); font-size: 16px; display: flex; justify-content: center; gap: 5px; }
+        .dp-title span { cursor: pointer; padding: 5px 10px; border-radius: 5px; transition: 0.2s; }
+        .dp-title span:hover { background: #f0f0f0; }
+        
+        .dp-days-header { display: grid; grid-template-columns: repeat(7, 1fr); font-size: 12px; color: #888; margin-bottom: 10px; font-weight: bold;}
+        .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+        .dp-day { padding: 8px 0; font-size: 14px; cursor: pointer; border-radius: 50%; color: var(--text-dark); transition: 0.2s; display: flex; justify-content: center; align-items: center; aspect-ratio: 1;}
+        .dp-day:hover { background: #f0f0f0; }
+        .dp-day.selected { background: var(--main-bg); color: var(--main-point); font-weight: bold; box-shadow: 0 3px 8px rgba(0,0,0,0.2); transform: scale(1.1); }
+        .dp-day.empty { pointer-events: none; }
+
+        /* 연도/월 선택 패널 */
+        .picker-grid { display: none; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px;}
+        .picker-btn { padding: 15px 0; border: 1px solid #ddd; border-radius: 8px; background: #fff; cursor: pointer; transition: 0.2s; font-size: 14px; font-weight: bold; color: #555;}
+        .picker-btn:hover { background: var(--main-bg); color: var(--text-light); }
+
+        /* 프로그레스 바 UI */
+        .progress-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 5px; font-size: 14px;}
+        .progress-bar-bg { background-color: var(--bar-bg); border-radius: 6px; height: 25px; width: 100%; overflow: hidden; margin-bottom: 15px; position: relative;}
+        .progress-bar-fill { height: 100%; display: flex; align-items: center; padding-left: 10px; font-family: monospace; font-weight: bold; font-size: 13px; white-space: nowrap; transition: width 0.1s linear;}
+        .fill-gold { background-color: var(--main-point); color: #000; }
+        .fill-purple { background-color: var(--sub-bg); color: #fff; }
+
+        /* 통합 막대그래프 (VS 모드) UI */
+        .vs-card { border: 1px solid var(--gray-line); padding: 15px; border-radius: 10px; margin-bottom: 15px; }
+        .vs-title { font-weight: bold; margin-bottom: 15px; color: var(--main-bg); display: block; border-bottom: 1px solid var(--gray-line); padding-bottom: 10px;}
+        .vs-chart-area { display: flex; flex-direction: column; gap: 12px; }
+        .vs-bar-wrap { display: flex; align-items: center; width: 100%; }
+        .vs-name { font-size: 12px; width: 80px; text-align: right; padding-right: 10px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+        .vs-bar-bg { flex: 1; background: #eee; height: 20px; border-radius: 10px; overflow: hidden; }
+        .vs-bar-fill { background: var(--main-point); height: 100%; text-align: right; padding-right: 8px; font-size: 11px; line-height: 20px; color: #000; font-weight: bold; width: 0%; transition: width 1s ease-out;}
+    </style>
+</head>
+<body data-theme="navy">
+
+<div class="container">
+    <div id="inputArea">
+        <h2>군 복무 관리</h2>
+
+        <div style="text-align: right; margin-bottom: 10px;">
+            <button type="button" class="btn-secondary btn-small" style="margin:0; width:auto;" onclick="toggleTheme()">테마 설정</button>
+        </div>
+        
+        <div id="themeContainer" class="theme-selector" style="display: none;">
+            <label class="theme-item"><input type="radio" name="theme" value="default" onchange="changeTheme(this.value)"><div class="theme-box" style="background:#8FB299;"><div style="background:#4A4D4A"></div></div></label>
+            <label class="theme-item"><input type="radio" name="theme" value="black" onchange="changeTheme(this.value)"><div class="theme-box" style="background:#ffffff;"><div style="background:#111111"></div></div></label>
+            <label class="theme-item"><input type="radio" name="theme" value="blue" onchange="changeTheme(this.value)"><div class="theme-box" style="background:#6699ff;"><div style="background:#003399"></div></div></label>
+            <label class="theme-item"><input type="radio" name="theme" value="navy" checked onchange="changeTheme(this.value)"><div class="theme-box" style="background:#C19A4B;"><div style="background:#0B0B2A"></div></div></label>
+            <label class="theme-item"><input type="radio" name="theme" value="red" onchange="changeTheme(this.value)"><div class="theme-box" style="background:#e6cc53;"><div style="background:#8c1c1c"></div></div></label>
+        </div>
+
+        <div class="profile-upload">
+            <img id="previewImg" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ccc'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>" class="profile-img">
+            <br>
+            <label for="profileInput" class="upload-lbl">사진 변경</label>
+            <input type="file" id="profileInput" accept="image/*" style="display:none;" onchange="previewProfile(event)">
+        </div>
+
+        <div class="input-group">
+            <label>이름 / 신분</label>
+            <div class="row">
+                <input type="text" id="mainName" placeholder="김군인">
+                <select id="milType" onchange="toggleBranchSelect()">
+                    <option value="enlisted">병사</option>
+                    <option value="nco">부사관</option>
+                    <option value="officer">장교</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="input-group" id="branchWrap">
+            <label>군 분류 (전역일 자동계산)</label>
+            <select id="milBranch" onchange="calcEndDate()">
+                <option value="manual">직접 입력 (달력 선택)</option>
+                <option value="18">육군/해병대 (18개월)</option>
+                <option value="20">해군 (20개월)</option>
+                <option value="21">공군/사회복무 (21개월)</option>
+            </select>
+        </div>
+
+        <div class="row">
+            <div class="input-group">
+                <label>입대일</label>
+                <input type="text" id="mainStart" class="date-input" readonly placeholder="날짜 선택" onclick="openDatePicker(this)">
+            </div>
+            <div class="input-group">
+                <label>전역일</label>
+                <input type="text" id="mainEnd" class="date-input" readonly placeholder="날짜 선택" onclick="openDatePicker(this)">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>비교할 인원 추가 (VS 모드)</label>
+            <div id="friendsContainer" class="friend-list">
+                <div id="friendsInner"></div>
+                <button class="btn-secondary btn-small" onclick="addFriendInput()" style="margin-top:0;">+ 친구 추가하기</button>
+            </div>
+        </div>
+
+        <button class="btn-primary" onclick="startApp()">결과 보기</button>
+    </div>
+
+    <div id="resultArea">
+        <div style="text-align: center; margin-bottom: 20px;">
+            <img id="resProfileImg" src="" class="profile-img" style="margin-bottom:10px;">
+            <h2 style="margin-bottom: 5px; margin-top:0; display:flex; justify-content:center; align-items:center;">
+                <span id="resRankIcon" class="rank-icon-wrap"></span>
+                <span id="resRankText" class="rank-text-wrap"></span>
+                <span id="resNameTitle">용사님</span>
+            </h2>
+            <div style="font-size:13px; color:#777; font-weight:bold;" id="resDateTitle"></div>
+        </div>
+
+        <div class="countdown-box" onclick="openModal('progressModal')">
+            <div class="timer-label">전역까지 남은 시간</div>
+            <div id="realtimeTimer" class="timer-big">계산 중...</div>
+            <span style="font-size:11px; opacity:0.8;">탭해서 상세 복무율 보기</span>
+        </div>
+
+        <div class="row" style="margin-bottom: 10px;">
+            <button class="btn-primary" style="flex: 1;" onclick="openModal('vsModal')">친구와 비교(VS) 하기</button>
+        </div>
+
+        <h3>계급별 진급 예정일</h3>
+        <ul id="rankList" class="rank-list"></ul>
+        
+        <button class="btn-secondary" onclick="goBack()">다시 설정하기</button>
+    </div>
+</div>
+
+<div id="progressModal" class="modal-overlay" onclick="closeModalOnBg(event, 'progressModal')">
+    <div class="modal-content dark">
+        <span class="close-btn" onclick="closeModal('progressModal')">&times;</span>
+        <h3 style="margin-top:0; border-bottom: 1px solid rgba(255,255,255,0.2); color:var(--text-light);">실시간 복무율</h3>
+        <div class="progress-header"><span>전체 전역</span> <span id="modalDday" style="color:var(--main-point)"></span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill fill-gold" id="mainBarVal">0%</div></div>
+        <div class="progress-header"><span>다음 호봉 승급</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill fill-purple" id="hobongBarVal">0%</div></div>
+        <div class="progress-header"><span id="nextRankLabel">다음 진급</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill fill-purple" id="rankBarVal">0%</div></div>
+    </div>
+</div>
+
+<div id="vsModal" class="modal-overlay" onclick="closeModalOnBg(event, 'vsModal')">
+    <div class="modal-content" style="width:95%; max-width:420px; padding: 20px;">
+        <span class="close-btn" style="color:#000;" onclick="closeModal('vsModal')">&times;</span>
+        <h3 style="margin-top:0; border-bottom: 1px solid var(--gray-line); color:var(--text-dark);">복무율 & 끼니 비교</h3>
+        <div id="vsContent"></div>
+    </div>
+</div>
+
+<div id="customDatePicker" class="modal-overlay" onclick="closeModalOnBg(event, 'customDatePicker')">
+    <div class="modal-content dp-content">
+        <div class="dp-header">
+            <button type="button" onclick="changeDpOffset(-1)">&#10094;</button>
+            <div class="dp-title">
+                <span id="dpYearTitle" onclick="openYearPicker()">2024년</span>
+                <span id="dpMonthTitle" onclick="openMonthPicker()">5월</span>
+            </div>
+            <button type="button" onclick="changeDpOffset(1)">&#10095;</button>
+        </div>
+        
+        <div id="dpCalendarView">
+            <div class="dp-days-header">
+                <span style="color:#d32f2f">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span style="color:#1976d2">토</span>
+            </div>
+            <div id="dpGrid" class="dp-grid"></div>
+        </div>
+
+        <div id="dpMonthView" class="picker-grid"></div>
+        <div id="dpYearView" class="picker-grid"></div>
+
+        <button class="btn-secondary btn-small" style="margin-top:20px;" onclick="closeModal('customDatePicker')">닫기</button>
+    </div>
+</div>
+
+<script>
+    let users = []; 
+    let rankData = []; 
+    let animFrameId;
+
+    // --- 정확한 자정(00:00:00) 기준 로컬 날짜 파싱 ---
+    function parseDateLocal(dateStr) {
+        if (!dateStr) return new Date();
+        const [y, m, d] = dateStr.split('-');
+        return new Date(y, m - 1, d, 0, 0, 0);
+    }
+
+    // --- 프로필 이미지 로직 ---
+    function previewProfile(event) {
+        const reader = new FileReader();
+        reader.onload = () => { document.getElementById('previewImg').src = reader.result; };
+        if(event.target.files[0]) reader.readAsDataURL(event.target.files[0]);
+    }
+
+    // --- 테마 로직 ---
+    function toggleTheme() {
+        const tc = document.getElementById('themeContainer');
+        tc.style.display = tc.style.display === 'none' ? 'flex' : 'none';
+    }
+    function changeTheme(themeName) { document.body.setAttribute('data-theme', themeName); }
+
+    // --- 전역일 자동계산 로직 ---
+    function toggleBranchSelect() {
+        const type = document.getElementById('milType').value;
+        document.getElementById('branchWrap').style.display = type === 'enlisted' ? 'block' : 'none';
+    }
+
+    function calcEndDate() {
+        const startVal = document.getElementById('mainStart').value;
+        const branch = document.getElementById('milBranch').value;
+        if(!startVal || branch === 'manual') return;
+        
+        let d = parseDateLocal(startVal);
+        d.setMonth(d.getMonth() + parseInt(branch));
+        d.setDate(d.getDate() - 1);
+        
+        const y = d.getFullYear();
+        const m = String(d.getMonth()+1).padStart(2,'0');
+        const day = String(d.getDate()).padStart(2,'0');
+        document.getElementById('mainEnd').value = `${y}-${m}-${day}`;
+    }
+
+    // --- 커스텀 Date Picker ---
+    let dpCurrentInput = null;
+    let dpYear = new Date().getFullYear();
+    let dpMonth = new Date().getMonth();
+    let dpYearBase = dpYear;
+    let dpViewMode = 'calendar';
+
+    function openDatePicker(inputElem) {
+        dpCurrentInput = inputElem;
+        let val = inputElem.value;
+        if(val && val.includes('-')) {
+            let parts = val.split('-');
+            dpYear = parseInt(parts[0]);
+            dpMonth = parseInt(parts[1]) - 1;
+        } else {
+            let now = new Date();
+            dpYear = now.getFullYear();
+            dpMonth = now.getMonth();
+        }
+        dpYearBase = dpYear;
+        dpViewMode = 'calendar';
+        renderCalendar();
+        openModal('customDatePicker');
+    }
+
+    function openYearPicker() {
+        dpViewMode = 'year';
+        dpYearBase = dpYear;
+        renderCalendar();
+    }
+
+    function openMonthPicker() {
+        dpViewMode = 'month';
+        renderCalendar();
+    }
+
+    function changeDpOffset(offset) {
+        if(dpViewMode === 'calendar') {
+            dpMonth += offset;
+            if(dpMonth < 0) { dpMonth = 11; dpYear--; }
+            else if(dpMonth > 11) { dpMonth = 0; dpYear++; }
+        } else if (dpViewMode === 'month') {
+            dpYear += offset;
+        } else if (dpViewMode === 'year') {
+            dpYearBase += offset * 12;
+        }
+        renderCalendar();
+    }
+
+    function selectYear(y) {
+        dpYear = y;
+        dpViewMode = 'month';
+        renderCalendar();
+    }
+
+    function selectMonth(m) {
+        dpMonth = m;
+        dpViewMode = 'calendar';
+        renderCalendar();
+    }
+
+    function renderCalendar() {
+        const titleYear = document.getElementById('dpYearTitle');
+        const titleMonth = document.getElementById('dpMonthTitle');
+        const calView = document.getElementById('dpCalendarView');
+        const monthView = document.getElementById('dpMonthView');
+        const yearView = document.getElementById('dpYearView');
+
+        if(dpViewMode === 'calendar') {
+            titleYear.innerText = `${dpYear}년`;
+            titleMonth.innerText = `${dpMonth + 1}월`;
+            titleMonth.style.display = 'inline';
+            calView.style.display = 'block';
+            monthView.style.display = 'none';
+            yearView.style.display = 'none';
+
+            const grid = document.getElementById('dpGrid');
+            grid.innerHTML = '';
+
+            let firstDay = new Date(dpYear, dpMonth, 1).getDay();
+            let daysInMonth = new Date(dpYear, dpMonth + 1, 0).getDate();
+            let selectedVal = dpCurrentInput ? dpCurrentInput.value : '';
+
+            for(let i=0; i<firstDay; i++) {
+                let cell = document.createElement('div');
+                cell.className = 'dp-day empty';
+                grid.appendChild(cell);
+            }
+
+            for(let i=1; i<=daysInMonth; i++) {
+                let cell = document.createElement('div');
+                cell.className = 'dp-day';
+                cell.innerText = i;
+                
+                let dateStr = `${dpYear}-${String(dpMonth+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+                if(selectedVal === dateStr) cell.classList.add('selected');
+
+                cell.onclick = () => {
+                    dpCurrentInput.value = dateStr;
+                    if(dpCurrentInput.id === 'mainStart') calcEndDate();
+                    if(dpCurrentInput.id === 'mainEnd') document.getElementById('milBranch').value = 'manual';
+                    dpCurrentInput.dispatchEvent(new Event('change')); 
+                    closeModal('customDatePicker');
+                };
+                grid.appendChild(cell);
+            }
+        } 
+        else if (dpViewMode === 'month') {
+            titleYear.innerText = `${dpYear}년`;
+            titleMonth.style.display = 'none';
+            calView.style.display = 'none';
+            monthView.style.display = 'grid';
+            yearView.style.display = 'none';
+            
+            monthView.innerHTML = '';
+            for(let i=0; i<12; i++) {
+                let btn = document.createElement('div');
+                btn.className = 'picker-btn';
+                btn.innerText = `${i+1}월`;
+                if(dpYear === new Date().getFullYear() && i === dpMonth) {
+                    btn.style.border = '2px solid var(--main-point)';
+                }
+                btn.onclick = () => selectMonth(i);
+                monthView.appendChild(btn);
+            }
+        } 
+        else if (dpViewMode === 'year') {
+            titleYear.innerText = `${dpYearBase - 4} - ${dpYearBase + 7}`;
+            titleMonth.style.display = 'none';
+            calView.style.display = 'none';
+            monthView.style.display = 'none';
+            yearView.style.display = 'grid';
+            
+            yearView.innerHTML = '';
+            for(let i=0; i<12; i++) {
+                let y = dpYearBase - 4 + i;
+                let btn = document.createElement('div');
+                btn.className = 'picker-btn';
+                btn.innerText = `${y}년`;
+                if(y === dpYear) btn.style.border = '2px solid var(--main-point)';
+                btn.onclick = () => selectYear(y);
+                yearView.appendChild(btn);
+            }
+        }
+    }
+
+    // --- 친구 추가 로직 ---
+    function addFriendInput() {
+        const container = document.getElementById('friendsInner');
+        const div = document.createElement('div');
+        div.className = 'friend-item';
+        div.innerHTML = `
+            <input type="text" placeholder="이름" style="flex:1;">
+            <input type="text" class="date-input" readonly placeholder="입대일" onclick="openDatePicker(this)" style="flex:1;">
+            <input type="text" class="date-input" readonly placeholder="전역일" onclick="openDatePicker(this)" style="flex:1;">
+            <button class="btn-secondary btn-small" style="width:auto; background:#ffcdd2; color:#c62828; margin:0;" onclick="this.parentElement.remove()">X</button>
+        `;
+        container.appendChild(div);
+    }
+
+    // --- 모달 로직 ---
+    function openModal(id) { 
+        const modal = document.getElementById(id);
+        modal.style.display = 'flex'; 
+        setTimeout(() => modal.classList.add('show'), 10);
+        if(id === 'vsModal') renderVsMode(); 
+    }
+    function closeModal(id) { 
+        const modal = document.getElementById(id);
+        modal.classList.remove('show');
+        setTimeout(() => modal.style.display = 'none', 300);
+    }
+    function closeModalOnBg(e, id) { if(e.target.id === id) closeModal(id); }
+
+    function goBack() {
+        cancelAnimationFrame(animFrameId);
+        document.getElementById('resultArea').style.display = 'none';
+        document.getElementById('inputArea').style.display = 'block';
+    }
+
+    // --- 앱 시작 로직 ---
+    function startApp() {
+        let inputName = document.getElementById('mainName').value.trim();
+        const mName = inputName || '김군인';
+        const vsMainName = inputName ? `나(${inputName})` : '나';
+
+        const mStartStr = document.getElementById('mainStart').value;
+        const mEndStr = document.getElementById('mainEnd').value;
+        const type = document.getElementById('milType').value;
+
+        if(!mStartStr || !mEndStr) { alert("본인의 입대일과 전역일을 입력해주세요."); return; }
+
+        users = [];
+        // 자정 기준 시간 할당
+        users.push({ 
+            name: mName, vsName: vsMainName, 
+            start: parseDateLocal(mStartStr), 
+            end: parseDateLocal(mEndStr), 
+            isMain: true 
+        });
+
+        const friends = document.querySelectorAll('.friend-item');
+        friends.forEach(f => {
+            const inputs = f.querySelectorAll('input');
+            if(inputs[0].value && inputs[1].value && inputs[2].value) {
+                users.push({ 
+                    name: inputs[0].value, vsName: inputs[0].value, 
+                    start: parseDateLocal(inputs[1].value), 
+                    end: parseDateLocal(inputs[2].value), 
+                    isMain: false 
+                });
+            }
+        });
+
+        generateDefaultRanks(users[0].start, users[0].end, type);
+
+        document.getElementById('inputArea').style.display = 'none';
+        document.getElementById('resultArea').style.display = 'block';
+        
+        document.getElementById('resProfileImg').src = document.getElementById('previewImg').src;
+        document.getElementById('resNameTitle').innerText = `${mName} 용사님`;
+        document.getElementById('resDateTitle').innerText = `입대일: ${mStartStr} | 전역일: ${mEndStr}`;
+
+        renderRankInputs();
+        startAnimationLoop();
+    }
+
+    // --- 계급 데이터 로직 (1일 진급 반영) ---
+    function generateDefaultRanks(start, end, type) {
+        rankData = [];
+        const rankNames = {
+            'enlisted': ['이병', '일병', '상병', '병장'],
+            'nco': ['하사', '중사', '상사', '원사'],
+            'officer': ['소위', '중위', '대위']
+        }[type];
+        
+        let monthsToAdd = type === 'enlisted' ? [0, 2, 8, 14] : [0, 12, 24, 36];
+        
+        for(let i=0; i<rankNames.length; i++) {
+            let d = new Date(start.getTime()); 
+            if(i > 0) {
+                d.setMonth(d.getMonth() + monthsToAdd[i]);
+                if(start.getDate() !== 1) {
+                    d.setMonth(d.getMonth() + 1);
+                }
+                d.setDate(1);
+            }
+            if(d >= end) break; 
+            rankData.push({ name: rankNames[i], date: d });
+        }
+    }
+
+    function renderRankInputs() {
+        const list = document.getElementById('rankList');
+        list.innerHTML = '';
+        
+        const today = new Date();
+        today.setHours(0,0,0,0);
+
+        rankData.forEach((r, idx) => {
+            const li = document.createElement('li');
+            li.className = 'rank-item';
+            
+            const y = r.date.getFullYear();
+            const m = String(r.date.getMonth()+1).padStart(2,'0');
+            const d = String(r.date.getDate()).padStart(2,'0');
+            const dateStr = `${y}-${m}-${d}`;
+
+            let badgeHtml = '';
+            let dDay = Math.ceil((r.date - today) / (1000 * 60 * 60 * 24));
+            
+            if(dDay <= 0) {
+                badgeHtml = `<span class="rank-badge badge-done">진급 완료</span>`;
+            } else {
+                badgeHtml = `<span class="rank-badge badge-wait">D-${dDay}</span>`;
+            }
+
+            li.innerHTML = `
+                <div class="rank-name">${badgeHtml}${r.name}</div>
+                <input type="text" class="date-input" readonly value="${dateStr}" 
+                       onclick="openDatePicker(this)" onchange="updateRankDate(${idx}, this.value)">
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    function updateRankDate(index, newDateStr) {
+        if(!newDateStr) return;
+        rankData[index].date = parseDateLocal(newDateStr);
+        rankData.sort((a,b) => a.date - b.date);
+        renderRankInputs(); 
+    }
+
+    // --- 계급 아이콘 SVG 생성기 ---
+    function getRankIconSVG(rankName) {
+        let svg = `<svg viewBox="0 0 24 24" fill="currentColor">`;
+        
+        if(rankName.includes('이병')) {
+            svg += `<rect x="5" y="14" width="14" height="3" />`;
+        } else if(rankName.includes('일병')) {
+            svg += `<rect x="5" y="10" width="14" height="3" /><rect x="5" y="15" width="14" height="3" />`;
+        } else if(rankName.includes('상병')) {
+            svg += `<rect x="5" y="6" width="14" height="3" /><rect x="5" y="11" width="14" height="3" /><rect x="5" y="16" width="14" height="3" />`;
+        } else if(rankName.includes('병장')) {
+            svg += `<rect x="5" y="2" width="14" height="3" /><rect x="5" y="7" width="14" height="3" /><rect x="5" y="12" width="14" height="3" /><rect x="5" y="17" width="14" height="3" />`;
+        } else if(rankName.includes('하사')) {
+            svg += `<path d="M4 8 L12 14 L20 8 L20 12 L12 18 L4 12 Z" />`;
+        } else if(rankName.includes('중사')) {
+            svg += `<path d="M4 4 L12 10 L20 4 L20 8 L12 14 L4 8 Z" /><path d="M4 12 L12 18 L20 12 L20 16 L12 22 L4 16 Z" />`;
+        } else if(rankName.includes('상사')) {
+            svg += `<path d="M4 2 L12 7 L20 2 L20 5 L12 10 L4 5 Z" /><path d="M4 9 L12 14 L20 9 L20 12 L12 17 L4 12 Z" /><path d="M4 16 L12 21 L20 16 L20 19 L12 24 L4 19 Z" />`;
+        } else if(rankName.includes('원사')) {
+            svg += `<polygon points="12,1 13.5,4 17,4 14.5,6 15.5,9 12,7.5 8.5,9 9.5,6 7,4 10.5,4"/><path d="M4 9 L12 13 L20 9 L20 11 L12 15 L4 11 Z" /><path d="M4 13 L12 17 L20 13 L20 15 L12 19 L4 15 Z" /><path d="M4 17 L12 21 L20 17 L20 19 L12 23 L4 19 Z" />`;
+        } else if(rankName.includes('소위')) {
+            svg += `<polygon points="12,3 16,12 12,21 8,12" />`;
+        } else if(rankName.includes('중위')) {
+            svg += `<polygon points="7,3 10,12 7,21 4,12" /><polygon points="17,3 20,12 17,21 14,12" />`;
+        } else if(rankName.includes('대위')) {
+            svg += `<polygon points="5,4 8,12 5,20 2,12"/><polygon points="12,4 15,12 12,20 9,12"/><polygon points="19,4 22,12 19,20 16,12"/>`;
+        } else if (rankName === '민간인') {
+            svg += `<path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>`;
+        } else {
+            svg += `<path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>`;
+        }
+        
+        svg += `</svg>`;
+        return svg;
+    }
+
+    // --- 실시간 애니메이션 ---
+    function startAnimationLoop() {
+        if(animFrameId) cancelAnimationFrame(animFrameId);
+        
+        const main = users[0];
+        const totalMs = main.end.getTime() - main.start.getTime();
+
+        function update() {
+            let allRanks = [...rankData, {name: '민간인', date: main.end}];
+            allRanks.sort((a,b) => a.date - b.date);
+
+            const now = new Date();
+            const distance = main.end.getTime() - now.getTime();
+
+            // 1. 카운트다운 (D-Day 1일 추가 반영)
+            if(distance <= 0) {
+                document.getElementById('realtimeTimer').innerText = "전역 축하합니다!";
+                document.getElementById('mainBarVal').style.width = '100%';
+                document.getElementById('mainBarVal').innerText = '100%';
+                document.getElementById('modalDday').innerText = 'D-Day';
+            } else {
+                const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                const h = String(Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))).padStart(2,'0');
+                const m = String(Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60))).padStart(2,'0');
+                const s = String(Math.floor((distance % (1000 * 60)) / 1000)).padStart(2,'0');
+                
+                document.getElementById('realtimeTimer').innerText = `${days}일 ${h}:${m}:${s}`;
+                document.getElementById('modalDday').innerText = `D-${days + 1}`;
+
+                let per = ((now.getTime() - main.start.getTime()) / totalMs) * 100;
+                if(per<0) per=0; if(per>100) per=100;
+                document.getElementById('mainBarVal').style.width = per + '%';
+                document.getElementById('mainBarVal').innerText = per.toFixed(7) + '%';
+            }
+
+            // 2. 현재 계급 및 호봉 계산
+            let currentRankName = "훈련병";
+            let currentRankDate = main.start;
+            let nextRank = null;
+            
+            for(let i=0; i<allRanks.length; i++) {
+                if(allRanks[i].date > now) {
+                    nextRank = allRanks[i];
+                    if(i > 0) {
+                        currentRankName = allRanks[i-1].name;
+                        currentRankDate = allRanks[i-1].date;
+                    }
+                    break;
+                }
+            }
+            if(!nextRank && now >= allRanks[allRanks.length-1].date) {
+                currentRankName = "민간인";
+            }
+
+            document.getElementById('resRankIcon').innerHTML = getRankIconSVG(currentRankName);
+            if(currentRankName === '민간인' || currentRankName === '훈련병') {
+                document.getElementById('resRankText').innerText = currentRankName;
+            } else {
+                let hobong = (now.getFullYear() - currentRankDate.getFullYear()) * 12 + (now.getMonth() - currentRankDate.getMonth()) + 1;
+                document.getElementById('resRankText').innerText = `${currentRankName} ${hobong}호봉`;
+            }
+
+            const rankBar = document.getElementById('rankBarVal');
+            const rankLabel = document.getElementById('nextRankLabel');
+            if(nextRank) {
+                rankLabel.innerText = `다음 진급: ${nextRank.name}`;
+                let rankTotal = nextRank.date.getTime() - currentRankDate.getTime();
+                let rankCurrent = now.getTime() - currentRankDate.getTime();
+                let rPer = (rankCurrent / rankTotal) * 100;
+                if(rPer<0) rPer=0;
+                rankBar.style.width = rPer + '%';
+                rankBar.innerText = rPer.toFixed(5) + '%';
+            } else {
+                rankLabel.innerText = "민간인 달성";
+                rankBar.style.width = '100%';
+                rankBar.innerText = '100%';
+            }
+
+            // 3. 호봉 승급 버그 수정 적용 (진급일 수정시 실시간 동기화)
+            const hobongBar = document.getElementById('hobongBarVal');
+            if (currentRankName === '민간인') {
+                hobongBar.style.width = '100%';
+                hobongBar.innerText = '100%';
+            } else if (now < main.start) {
+                hobongBar.style.width = '0%';
+                hobongBar.innerText = '0%';
+            } else {
+                let prevHobong = new Date(now.getFullYear(), now.getMonth(), 1);
+                // 이번 달에 진급(또는 입대)했다면, 1일이 아닌 해당 진급 날짜부터 호봉 시작
+                if (currentRankDate > prevHobong) {
+                    prevHobong = currentRankDate;
+                }
+                let nextHobong = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+                
+                let hTotal = nextHobong.getTime() - prevHobong.getTime();
+                let hCurr = now.getTime() - prevHobong.getTime();
+                let hPer = (hTotal > 0) ? (hCurr / hTotal) * 100 : 100;
+                
+                if (hPer < 0) hPer = 0;
+                if (hPer > 100) hPer = 100;
+                
+                hobongBar.style.width = hPer + '%';
+                hobongBar.innerText = hPer.toFixed(5) + '%';
+            }
+
+            animFrameId = requestAnimationFrame(update);
+        }
+        update();
+    }
+
+    // --- VS 모드 통합 차트 ---
+    function renderVsMode() {
+        const container = document.getElementById('vsContent');
+        container.innerHTML = '';
+        const now = new Date();
+
+        let html = `<div class="vs-card">
+                        <span class="vs-title">전체 복무율 비교</span>
+                        <div class="vs-chart-area">`;
+        users.forEach(u => {
+            const total = u.end.getTime() - u.start.getTime();
+            const curr = now.getTime() - u.start.getTime();
+            let per = (curr / total) * 100;
+            if(per<0) per=0; if(per>100) per=100;
+            
+            html += `
+                <div class="vs-bar-wrap">
+                    <div class="vs-name">${u.vsName}</div>
+                    <div class="vs-bar-bg"><div class="vs-bar-fill" style="width:${per}%">${per.toFixed(2)}%</div></div>
+                </div>`;
+        });
+        html += `   </div>
+                  </div>`;
+
+        html += `<div class="vs-card">
+                    <span class="vs-title">지금까지 먹은 끼니 수</span>
+                    <div class="vs-chart-area">`;
+        
+        users.forEach(u => {
+            let totalDays = Math.max(0, Math.floor((u.end.getTime() - u.start.getTime()) / (1000*60*60*24)));
+            let currentDays = Math.max(0, Math.floor((now.getTime() - u.start.getTime()) / (1000*60*60*24)));
+            if(currentDays > totalDays) currentDays = totalDays; 
+
+            let totalMeals = totalDays * 3;
+            let currentMeals = currentDays * 3;
+            let per = totalMeals > 0 ? (currentMeals / totalMeals) * 100 : 0;
+            
+            html += `
+                <div class="vs-bar-wrap">
+                    <div class="vs-name">${u.vsName}</div>
+                    <div class="vs-bar-bg" style="background:#fce4ec;">
+                        <div class="vs-bar-fill" style="width:${per}%; background:#f06292; color:#fff;">${currentMeals} / ${totalMeals}끼</div>
+                    </div>
+                </div>`;
+        });
+        html += `   </div>
+                 </div>`;
+
+        container.innerHTML = html;
+        
+        setTimeout(() => {
+            const fills = container.querySelectorAll('.vs-bar-fill');
+            fills.forEach(el => {
+                const w = el.style.width;
+                el.style.width = '0%';
+                el.getBoundingClientRect(); 
+                el.style.width = w;
+            });
+        }, 50);
+    }
+</script>
+
+</body>
+</html>
